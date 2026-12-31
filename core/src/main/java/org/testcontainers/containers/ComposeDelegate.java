@@ -74,6 +74,8 @@ class ComposeDelegate {
 
     private final Map<String, WaitAllStrategy> waitStrategyMap = new ConcurrentHashMap<>();
 
+    private final Set<String> servicesWithDefaultWait = ConcurrentHashMap.newKeySet();
+
     @Setter
     private Duration startupTimeout = Duration.ofMinutes(30);
 
@@ -265,7 +267,12 @@ class ComposeDelegate {
     }
 
     public void withExposedService(String serviceName, int servicePort) {
-        withExposedService(serviceName, servicePort, Wait.defaultWaitStrategy());
+        String serviceInstanceName = getServiceInstanceName(serviceName);
+        exposePort(serviceInstanceName, servicePort);
+        // The default strategy checks all exposed ports of the service instance.
+        if (servicesWithDefaultWait.add(serviceInstanceName)) {
+            addWaitStrategy(serviceInstanceName, Wait.defaultWaitStrategy());
+        }
     }
 
     public void withExposedService(String serviceName, int instance, int servicePort) {
@@ -278,7 +285,11 @@ class ComposeDelegate {
 
     public void withExposedService(String serviceName, int servicePort, @NonNull WaitStrategy waitStrategy) {
         String serviceInstanceName = getServiceInstanceName(serviceName);
+        exposePort(serviceInstanceName, servicePort);
+        addWaitStrategy(serviceInstanceName, waitStrategy);
+    }
 
+    private void exposePort(String serviceInstanceName, int servicePort) {
         /*
          * For every service/port pair that needs to be exposed, we register a target on an 'ambassador container'.
          *
@@ -303,7 +314,6 @@ class ComposeDelegate {
             new FutureContainer(this.project + this.composeSeparator + serviceInstanceName),
             serviceInstanceName
         );
-        addWaitStrategy(serviceInstanceName, waitStrategy);
     }
 
     String getServiceInstanceName(String serviceName) {
@@ -391,6 +401,7 @@ class ComposeDelegate {
         this.ambassadorPortMappings.clear();
         this.serviceInstanceMap.clear();
         this.waitStrategyMap.clear();
+        this.servicesWithDefaultWait.clear();
     }
 
     enum ComposeVersion {

@@ -6,7 +6,6 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.SystemUtils;
 import org.testcontainers.containers.output.OutputFrame;
-import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.containers.wait.strategy.WaitStrategy;
 import org.testcontainers.lifecycle.Startable;
 import org.testcontainers.utility.Base58;
@@ -228,7 +227,7 @@ public class DockerComposeContainer<SELF extends DockerComposeContainer<SELF>> i
     }
 
     public SELF withExposedService(String serviceName, int servicePort) {
-        this.composeDelegate.withExposedService(serviceName, servicePort, Wait.defaultWaitStrategy());
+        this.composeDelegate.withExposedService(serviceName, servicePort);
         return self();
     }
 
